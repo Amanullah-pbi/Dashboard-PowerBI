@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amazon India Sales Intelligence Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#070B1A; --s1:#0E1530; --s2:#161F42; --bd:rgba(255,255,255,.08);
+  --pri:#FF9900; --sec:#7C5CFF; --acc:#22D3EE; --pos:#34D399; --neg:#FB7185; --warn:#FBBF24;
+  --tx:#EAEEFF; --mu:#8A94B8; --mu2:#5C6690;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:radial-gradient(1200px 700px at 15% -10%,#1B1450 0%,transparent 60%),radial-gradient(1000px 600px at 100% 110%,#3A1F00 0%,transparent 55%),var(--bg);color:var(--tx);font-family:'Segoe UI',Inter,system-ui,-apple-system,Roboto,Arial,sans-serif}
+#stage{position:absolute;width:1920px;height:1080px;transform-origin:0 0}
+/* header */
+.hdr{position:absolute;left:32px;right:32px;top:18px;height:70px;display:flex;align-items:center;gap:22px}
+.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--pri),#FF5E3A);display:grid;place-items:center;font-weight:800;font-size:24px;color:#1a0f00;box-shadow:0 6px 20px rgba(255,153,0,.35)}
+.ttl h1{font-size:26px;font-weight:700;letter-spacing:.2px}
+.ttl p{font-size:13px;color:var(--mu);margin-top:2px}
+.nav{display:flex;gap:6px;margin-left:26px;background:rgba(255,255,255,.04);padding:5px;border-radius:14px;border:1px solid var(--bd)}
+.nav button{background:none;border:0;color:var(--mu);font:600 14px inherit;font-family:inherit;padding:10px 18px;border-radius:10px;cursor:pointer;transition:.2s}
+.nav button:hover{color:var(--tx)}
+.nav button.on{background:linear-gradient(135deg,var(--pri),#FF7A00);color:#1a0f00;box-shadow:0 4px 14px rgba(255,153,0,.35)}
+.sl{margin-left:auto;display:flex;align-items:center;gap:14px}
+.sl .lab{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:1px}
+.chips{display:flex;gap:5px}
+.chip{border:1px solid var(--bd);background:rgba(255,255,255,.04);color:var(--mu);font:600 13px inherit;font-family:inherit;padding:8px 13px;border-radius:999px;cursor:pointer;transition:.2s}
+.chip:hover{color:var(--tx)}
+.chip.on{background:rgba(124,92,255,.25);border-color:var(--sec);color:#fff}
+select{background:rgba(255,255,255,.06);border:1px solid var(--bd);color:var(--tx);font:600 13px inherit;font-family:inherit;padding:9px 12px;border-radius:10px;outline:none}
+select option{background:#10183A}
+.rst{background:none;border:1px solid var(--bd);color:var(--mu);padding:8px 12px;border-radius:10px;cursor:pointer;font:600 13px inherit;font-family:inherit}
+.rst:hover{color:var(--pri);border-color:var(--pri)}
+/* body */
+.body{position:absolute;left:32px;top:104px;width:1856px;height:932px}
+.pg{display:grid;grid-template-columns:repeat(12,140px);gap:16px;width:1856px;height:932px}
+.card{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--bd);border-radius:18px;padding:0;position:relative;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--pri),var(--sec),var(--acc));opacity:.55}
+.ch{position:absolute;left:18px;right:18px;top:13px;display:flex;align-items:baseline;justify-content:space-between}
+.ch h3{font-size:15px;font-weight:600}
+.ch span{font-size:11px;color:var(--mu2);text-transform:uppercase;letter-spacing:.8px}
+.cb{position:absolute;left:18px;right:18px;top:46px;bottom:14px}
+.cb svg{width:100%;height:100%;display:block}
+/* kpi */
+.kpi{padding:16px 18px}
+.kpi .l{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:1px}
+.kpi .v{font-size:36px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+.kpi .s{font-size:12px;color:var(--mu);margin-top:4px}
+.kpi .s b{color:var(--pos)} .kpi .s b.n{color:var(--neg)}
+.kpi .sp{position:absolute;right:12px;bottom:10px;width:120px;height:44px}
+.bar{position:absolute;left:18px;right:18px;bottom:14px;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+/* hbar */
+.hb{display:flex;flex-direction:column;justify-content:space-between;height:100%}
+.hbr{display:flex;align-items:center;gap:10px;font-size:13px;cursor:default;border-radius:8px;padding:2px 4px}
+.hbr[data-act]{cursor:pointer}
+.hbr:hover,.hbr.sel{background:rgba(255,255,255,.06)}
+.hbl{width:118px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbt{flex:1;height:12px;background:rgba(255,255,255,.06);border-radius:8px;overflow:hidden}
+.hbt i{display:block;height:100%;border-radius:8px}
+.hbv{width:70px;text-align:right;color:var(--mu);font-variant-numeric:tabular-nums}
+/* legend */
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* narrative */
+.nar{font-size:13.5px;line-height:1.5;color:#C9D1F2}
+.nar li{list-style:none;position:relative;padding-left:18px;margin-bottom:9px}
+.nar li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:50%;background:var(--pri)}
+.nar b{color:#fff}
+/* treemap */
+.tm{position:relative;width:100%;height:100%}
+.tm div{position:absolute;border-radius:10px;padding:10px 12px;overflow:hidden;cursor:pointer;transition:.2s;border:2px solid var(--s1)}
+.tm div:hover{filter:brightness(1.15)}
+.tm .n{font-size:14px;font-weight:700;color:#0b1020}
+.tm .m{font-size:12px;color:#0b1020;opacity:.8}
+/* map */
+.map{display:grid;grid-template-columns:repeat(11,1fr);grid-auto-rows:92px;gap:6px}
+.tile{border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;border:1px solid rgba(255,255,255,.08);cursor:default;transition:.15s}
+.tile small{font-weight:600;font-size:11px;opacity:.85}
+.tile:hover{transform:scale(1.07);z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mu);font-weight:600;text-align:right;padding:6px 8px}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 8px;text-align:right;border-top:1px solid var(--bd);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.g{background:rgba(52,211,153,.16);color:var(--pos)} .r{background:rgba(251,113,133,.16);color:var(--neg)} .y{background:rgba(251,191,36,.16);color:var(--warn)}
+/* footer + tip */
+.ftr{position:absolute;left:32px;right:32px;bottom:10px;display:flex;justify-content:space-between;font-size:12px;color:var(--mu2)}
+.ftr button{background:none;border:1px solid var(--bd);color:var(--mu);border-radius:8px;padding:3px 12px;cursor:pointer;font-family:inherit}
+.ftr button:hover{color:var(--pri);border-color:var(--pri)}
+#tip{position:fixed;pointer-events:none;background:rgba(8,12,30,.96);border:1px solid rgba(255,153,0,.5);color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;z-index:99;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:320px}
+.big{font-size:28px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tight td{padding:4px 8px}.tight th{padding:4px 8px}
+.kpi .s{max-width:64%}
+.sub{font-size:12px;color:var(--mu)}
+.fl{display:flex;flex-direction:column;gap:6px}
+.mini{background:rgba(255,255,255,.04);border:1px solid var(--bd);border-radius:14px;padding:14px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hdr">
+    <div class="logo">a</div>
+    <div class="ttl"><h1>Amazon India Sales Intelligence</h1><p id="subt"></p></div>
+    <div class="nav" id="nav"></div>
+    <div class="sl">
+      <span class="lab">Month</span><div class="chips" id="mchips"></div>
+      <span class="lab">Category</span><select id="csel"></select>
+      <button class="rst" id="rst">Reset</button>
+    </div>
+  </div>
+  <div class="body" id="body"></div>
+  <div class="ftr"><span>Source: Power BI model &bull; Amazon Sale Report (128,975 order lines) &bull; 31 Mar &ndash; 29 Jun 2022 &bull; Currency: INR &bull; Click bars, chips and slicers to cross-filter</span><span><button id="prev">&larr; Prev</button> <span id="pgn"></span> <button id="next">Next &rarr;</button></span></div>
+</div>
+<div id="tip"></div>
+
+<script>
+/* ================= DATA (extracted from the Power BI semantic model via DAX) ================= */
+const CATS=['Set','Kurta','Western Dress','Top','Ethnic Dress','Bottom','Saree','Blouse','Dupatta'];
+const CCOL=['#FF9900','#7C5CFF','#22D3EE','#F472B6','#34D399','#FBBF24','#60A5FA','#FB7185','#A3E635'];
+const STAT=['In Transit','Cancelled','Delivered','Pending','Returned/Failed'];
+const SCOL=['#7C5CFF','#FB7185','#34D399','#FBBF24','#F97316'];
+const MN={3:'Mar',4:'Apr',5:'May',6:'Jun'};
+// [month, category, status, revenue, lines, units, orders]
+const CUBE=[
+[3,0,0,47217,60,60,55],[3,1,0,30533,66,65,58],[3,2,0,2198,2,2,2],[3,3,0,4065,8,8,8],[3,0,1,2352,10,3,10],[3,1,1,1249,4,0,4],[3,2,1,2174,3,0,3],[3,4,1,1099,1,1,1],[3,0,2,3688,4,4,4],[3,1,2,2475,6,6,6],[3,2,2,3281,4,4,4],[3,3,2,446,1,1,1],[3,7,2,280,1,1,1],[3,0,4,627,1,1,1],
+[4,0,0,10029918,12139,12152,11558],[4,1,0,4846576,11223,11285,10563],[4,2,0,1652571,2215,2217,2149],[4,3,0,1324716,2724,2735,2621],[4,4,0,153053,206,206,206],[4,5,0,46914,128,129,121],[4,6,0,38857,52,52,43],[4,7,0,125055,261,279,256],
+[4,0,1,1382643,2978,888,2830],[4,1,1,777607,3005,850,2856],[4,2,1,244595,549,144,532],[4,3,1,149001,472,193,463],[4,4,1,20036,47,9,47],[4,5,1,3868,19,5,18],[4,6,1,6532,10,3,10],[4,7,1,19906,57,18,55],
+[4,0,2,3781270,4700,4716,4462],[4,1,2,2230288,5145,5163,4708],[4,2,2,972785,1319,1336,1247],[4,3,2,329305,688,689,662],[4,4,2,70610,90,90,90],[4,5,2,11804,31,31,31],[4,6,2,10266,13,13,7],[4,7,2,47101,94,97,89],
+[4,1,3,399,1,1,1],
+[4,0,4,312845,387,387,374],[4,1,4,162275,373,377,354],[4,2,4,57830,81,81,80],[4,3,4,18871,44,44,42],[4,4,4,6968,8,8,8],[4,5,4,722,2,2,2],[4,7,4,3521,6,6,6],
+[5,0,0,8225522,9770,9793,9289],[5,1,0,4474754,9369,9390,8827],[5,2,0,2133431,2731,2738,2659],[5,3,0,1356888,2597,2600,2473],[5,4,0,190754,274,273,269],[5,5,0,15265,41,41,40],[5,6,0,35393,43,46,39],[5,7,0,112920,221,221,212],
+[5,0,1,1115475,2331,689,2216],[5,1,1,538930,2057,633,1924],[5,2,1,411127,866,204,840],[5,3,1,158432,487,186,470],[5,4,1,23948,56,14,55],[5,5,1,8881,32,5,28],[5,6,1,1347,5,1,5],[5,7,1,14803,40,10,39],
+[5,0,2,3079362,3645,3655,3459],[5,1,2,1540286,3281,3295,2989],[5,2,2,1734355,2320,2325,2207],[5,3,2,444549,906,909,853],[5,4,2,72670,112,115,108],[5,5,2,26342,75,78,68],[5,6,2,4797,5,6,5],[5,7,2,29841,58,58,56],
+[5,0,3,3643,5,4,4],[5,1,3,315,1,1,1],[5,3,3,464,1,1,1],[5,4,3,999,1,1,1],
+[5,0,4,219696,265,265,250],[5,1,4,106292,225,231,211],[5,2,4,102391,142,141,137],[5,3,4,35274,64,68,59],[5,4,4,4721,8,8,8],[5,5,4,379,2,2,2],[5,7,4,2231,4,4,4],
+[6,0,0,7696553,9194,9213,8733],[6,1,0,4880209,10473,10501,9712],[6,2,0,2193844,2752,2757,2685],[6,3,0,1165952,1896,1896,1804],[6,4,0,206079,277,277,276],[6,5,0,22596,64,64,57],[6,6,0,21275,25,25,24],[6,7,0,86075,143,143,139],[6,8,0,915,3,3,2],
+[6,0,1,971981,2018,676,1934],[6,1,1,555891,2189,770,2034],[6,2,1,348586,704,177,695],[6,3,1,136293,317,156,298],[6,4,1,13391,41,13,41],[6,5,1,2466,9,4,8],[6,6,1,1361,6,1,6],[6,7,1,5310,19,4,19],
+[6,0,2,1936242,2295,2300,2210],[6,1,2,942159,2019,2033,1911],[6,2,2,1158195,1547,1551,1498],[6,3,2,174434,325,325,312],[6,4,2,22185,32,32,32],[6,5,2,10469,33,33,31],[6,6,2,3108,4,4,4],[6,7,2,8222,16,16,15],
+[6,0,3,292043,361,362,338],[6,1,3,148911,319,319,283],[6,2,3,128668,171,172,164],[6,3,3,39493,74,74,70],[6,4,3,4705,6,6,6],[6,5,3,602,3,3,3],[6,7,3,2167,4,4,4],
+[6,0,4,103047,121,121,118],[6,1,4,60398,121,125,119],[6,2,4,70041,94,94,92],[6,3,4,9609,18,18,18],[6,5,4,360,1,1,1],[6,6,4,998,1,1,1],[6,7,4,976,2,2,2]
+];
+const DREV=[101684,865479,913102,1011763,882059,950544,886985,909899,1018618,972076,1075234,949559,887194,977017,1113488,1024542,1010056,940844,885403,960055,1091926,971967,978034,1093537,1082484,977765,910750,850677,838362,839655,969634,1079958,1172327,1190673,1209364,894704,909530,911694,902173,810946,723617,740396,693446,736610,768172,894646,763147,764919,797542,778026,704908,697791,777553,755931,759458,819478,767620,813335,850987,816996,817464,903069,935430,896673,738190,892476,989093,955276,965557,965472,959183,798797,863796,955247,877674,899234,785089,778814,747349,741802,729841,756765,804470,778915,654729,630349,654235,773610,714125,772086,411531];
+const DORD=[158,1363,1452,1565,1376,1505,1452,1435,1570,1520,1646,1482,1373,1556,1754,1733,1613,1479,1457,1574,1709,1631,1553,1698,1698,1558,1460,1360,1328,1385,1573,1663,1906,1941,1896,1382,1297,1325,1378,1219,1109,1103,1047,1038,1135,1291,1120,1125,1185,1150,1032,1002,1141,1113,1107,1202,1147,1211,1251,1209,1196,1300,1417,1328,1162,1329,1474,1432,1424,1488,1460,1201,1281,1447,1309,1322,1189,1180,1085,1107,1099,1157,1217,1207,1005,950,977,1116,1042,1130,606];
+const D0=Date.UTC(2022,2,31);
+const DATES=DREV.map((_,i)=>new Date(D0+i*864e5));
+// [state, revenue, lines, abbr, col, row, region]
+const ST=[
+['Jammu & Kashmir',456933,702,'JK',3,0,'North'],['Ladakh',38388,43,'LA',4,0,'North'],
+['Punjab',1211667,1919,'PB',3,1,'North'],['Himachal Pradesh',503365,788,'HP',4,1,'North'],['Uttarakhand',974144,1553,'UK',5,1,'North'],
+['Chandigarh',211741,333,'CH',2,2,'North'],['Haryana',2882093,4415,'HR',3,2,'North'],['Delhi',4393522,7048,'DL',4,2,'North'],['Uttar Pradesh',6816642,10638,'UP',5,2,'North'],['Bihar',1415613,2114,'BR',6,2,'East'],['Sikkim',140829,205,'SK',7,2,'Northeast'],['Arunachal Pradesh',98265,147,'AR',9,2,'Northeast'],
+['Rajasthan',1761131,2718,'RJ',2,3,'North'],['Madhya Pradesh',1592383,2529,'MP',3,3,'Central'],['Chhattisgarh',570486,909,'CG',4,3,'Central'],['Jharkhand',919088,1456,'JH',5,3,'East'],['West Bengal',3507880,5963,'WB',6,3,'East'],['Meghalaya',119872,207,'ML',7,3,'Northeast'],['Assam',1018136,1663,'AS',8,3,'Northeast'],['Nagaland',145056,187,'NL',9,3,'Northeast'],
+['Gujarat',2728652,4489,'GJ',1,4,'West'],['Dadra & Nagar Haveli',42139,70,'DN',2,4,'West'],['Maharashtra',13335534,22260,'MH',3,4,'West'],['Telangana',6916616,11330,'TG',4,4,'South'],['Odisha',1386372,2139,'OD',5,4,'East'],['Tripura',92548,151,'TR',8,4,'Northeast'],['Manipur',213982,316,'MN',9,4,'Northeast'],
+['Goa',637686,1137,'GA',2,5,'West'],['Karnataka',10481114,17326,'KA',3,5,'South'],['Andhra Pradesh',3219832,5430,'AP',4,5,'South'],['Mizoram',41949,76,'MZ',9,5,'Northeast'],
+['Lakshadweep',3175,4,'LD',1,6,'South'],['Kerala',3830228,6585,'KL',3,6,'South'],['Tamil Nadu',6515650,11483,'TN',4,6,'South'],['Puducherry',192573,351,'PY',5,6,'South'],['Andaman & Nicobar',158724,257,'AN',7,6,'South']
+];
+const UNKNOWN_STATE={rev:18671,lines:34};
+const CITY=[['Bengaluru',7257749,11898],['Hyderabad',5599822,9125],['Mumbai',4293210,7122],['New Delhi',3952690,6340],['Chennai',3606918,6284],['Pune',2794976,4617],['Kolkata',1682047,2844],['Gurugram',1280855,1954],['Thane',1111506,1877],['Lucknow',1049983,1627],['Noida',1037799,1627],['Ghaziabad',938153,1485]];
+const STYLE=[['JNE3797',2933482,4224],['J0230',1944948,1868],['SET268',1303924,1860],['J0341',1275323,1630],['J0003',981974,1627],['JNE3405',846822,2263],['J0008',819170,831],['SET345',723403,1250],['SET324',720097,1284],['SET278',719791,547]];
+const BAND=[['Low (<400)',7686043,21594,.0973],['Medium (400-800)',42362839,70204,.0904],['High (800+)',28543797,27039,.0857],['No Value',0,10138,.7463]];
+const SIZE=[['XS',7022375],['S',10629210],['M',13906754],['L',13234886],['XL',12464966],['XXL',10636288],['3XL',9157148],['4XL',334452],['5XL',425157],['6XL',576249],['Free',205193]];
+const WD=[['Mon',11318441,18568,.1449],['Tue',11491626,18883,.1436],['Wed',11249823,18594,.1405],['Thu',10358594,17069,.1416],['Fri',10805395,17718,.1440],['Sat',11339358,18524,.1428],['Sun',12029441,19619,.1377]];
+const FUL={Amazon:[54322151,89698,.1279],Merchant:[24270527,39277,.1747]};
+const SVC={Expedited:[54285183,88615,.1289],Standard:[24307495,40360,.1712]};
+const CUST={B2C:[78001458,128104,.1425],B2B:[591221,871,.0838]};
+const PROMO={Applied:[53588435,79822,.0037],None:[25004243,49153,.3670]};
+const TOTAL_ORDERS=120378, TOTAL_REV=78592678, AOV_ALL=652.88;
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const IN=n=>Math.round(n).toLocaleString('en-IN');
+const fM=n=>'\u20B9'+(n/1e6).toFixed(2)+'M';
+const fS=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':String(Math.round(n));
+const pc=(x,d=1)=>(x*100).toFixed(d)+'%';
+const S={page:0,month:0,cat:-1};
+function rows(opt={}){return CUBE.filter(r=>(opt.nomonth||S.month==0||r[0]==S.month)&&(opt.nocat||S.cat<0||r[1]==S.cat));}
+function agg(rs){const o={rev:0,lines:0,units:0,orders:0,canc:0,cancRev:0,deliv:0,ret:0,retRev:0,pend:0,transit:0};
+ rs.forEach(r=>{o.rev+=r[3];o.lines+=r[4];o.units+=r[5];o.orders+=r[6];
+  if(r[2]==1){o.canc+=r[4];o.cancRev+=r[3]} if(r[2]==2)o.deliv+=r[4]; if(r[2]==4){o.ret+=r[4];o.retRev+=r[3]} if(r[2]==3)o.pend+=r[4]; if(r[2]==0)o.transit+=r[4];});
+ return o;}
+function K(){const a=agg(rows()); if(S.month==0&&S.cat<0)a.orders=TOTAL_ORDERS; return a;}
+function dayIdx(){const ix=[];DATES.forEach((d,i)=>{if(S.month==0||d.getUTCMonth()+1==S.month)ix.push(i)});return ix;}
+function ma(arr,n){return arr.map((_,i)=>{const s=Math.max(0,i-n+1);const sl=arr.slice(s,i+1);return sl.reduce((a,b)=>a+b,0)/sl.length;});}
+const fd=d=>d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];
+function card(span,h,title,tag,body,extra='',st=''){return `<div class="card ${extra}" style="grid-column:span ${span};height:${h}px;${st}"><div class="ch"><h3>${title}</h3><span>${tag||''}</span></div><div class="cb">${body}</div></div>`;}
+function hbar(items,o={}){const mx=o.max||Math.max(...items.map(i=>i.v),1);
+ return `<div class="hb">`+items.map(i=>`<div class="hbr ${o.sel!==undefined&&o.sel===i.k?'sel':''}" ${o.act?`data-act="${o.act}" data-v="${i.k}"`:''} data-tip="${i.l}: ${i.tip||(o.fmt||fS)(i.v)}"><span class="hbl" style="${o.lw?'width:'+o.lw+'px':''}">${i.l}</span><span class="hbt"><i style="width:${Math.max(1,i.v/mx*100)}%;background:${i.c||'linear-gradient(90deg,#FF9900,#FFB84D)'}"></i></span><span class="hbv">${i.t||(o.fmt||fS)(i.v)}</span></div>`).join('')+`</div>`;}
+function lerp(a,b,t){return a.map((x,i)=>Math.round(x+(b[i]-x)*t));}
+function ratioColor(t){const c=t<.5?lerp([34,48,110],[124,92,255],t*2):lerp([124,92,255],[255,153,0],(t-.5)*2);return `rgb(${c[0]},${c[1]},${c[2]})`;}
+
+/* ================= CHARTS ================= */
+function areaChart(w,h){
+ const ix=dayIdx(), rev=ix.map(i=>DREV[i]), m7=ma(DREV,7), mv=ix.map(i=>m7[i]);
+ const pl=58,pr=14,pt=14,pb=30, W=w-pl-pr, H=h-pt-pb, mx=Math.max(...rev)*1.1, n=rev.length;
+ const x=i=>pl+(n==1?W/2:i*W/(n-1)), y=v=>pt+H-v/mx*H;
+ let g='';for(let k=0;k<=4;k++){const v=mx*k/4;g+=`<line x1="${pl}" x2="${w-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" fill="#8A94B8" font-size="11">${fS(v)}</text>`;}
+ const line=rev.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+ const area=line+` L${x(n-1)} ${pt+H} L${x(0)} ${pt+H} Z`;
+ const mline=mv.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+ let xl='';const step=Math.ceil(n/12);for(let i=0;i<n;i+=step)xl+=`<text x="${x(i)}" y="${h-8}" text-anchor="middle" fill="#8A94B8" font-size="11">${fd(DATES[ix[i]])}</text>`;
+ let hot='';const bw=W/Math.max(n-1,1);rev.forEach((v,i)=>{hot+=`<rect x="${x(i)-bw/2}" y="${pt}" width="${bw}" height="${H}" fill="transparent" data-tip="${fd(DATES[ix[i]])}: ${fM(v)} &bull; ${IN(DORD[ix[i]])} orders"/>`;});
+ const pk=rev.indexOf(Math.max(...rev));
+ return `<svg viewBox="0 0 ${w} ${h}"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9900" stop-opacity=".55"/><stop offset="1" stop-color="#FF9900" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="#FF9900" stroke-width="2.2"/><path d="${mline}" fill="none" stroke="#22D3EE" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="${x(pk)}" cy="${y(rev[pk])}" r="5" fill="#FF9900" stroke="#fff" stroke-width="2"/><text x="${x(pk)}" y="${y(rev[pk])-12}" text-anchor="middle" fill="#fff" font-size="12" font-weight="600">Peak ${fS(rev[pk])}</text>${xl}${hot}<g transform="translate(${pl+10},${pt+4})"><rect width="10" height="10" y="-2" rx="3" fill="#FF9900"/><text x="16" y="7" fill="#C9D1F2" font-size="12">Daily revenue</text><rect x="120" width="10" height="10" y="-2" rx="3" fill="#22D3EE"/><text x="136" y="7" fill="#C9D1F2" font-size="12">7-day moving average</text></g></svg>`;}
+function donut(w,h,items){
+ const tot=items.reduce((a,b)=>a+b.v,0)||1, cx=h/2, cy=h/2, r=h/2-30, sw=34, C=2*Math.PI*r; let off=0, seg='';
+ items.forEach(i=>{const len=i.v/tot*C;seg+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${i.c}" stroke-width="${sw}" stroke-dasharray="${len-2} ${C-len+2}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})" data-tip="${i.l}: ${IN(i.v)} lines (${pc(i.v/tot)})"/>`;off+=len;});
+ let lg='';items.forEach((i,k)=>{lg+=`<g transform="translate(${h+20},${60+k*44})"><rect width="12" height="12" rx="4" fill="${i.c}"/><text x="22" y="11" fill="#EAEEFF" font-size="14">${i.l}</text><text x="22" y="29" fill="#8A94B8" font-size="12">${IN(i.v)} lines &bull; ${pc(i.v/tot)}</text></g>`;});
+ return `<svg viewBox="0 0 ${w} ${h}">${seg}<text x="${cx}" y="${cy-2}" text-anchor="middle" fill="#fff" font-size="30" font-weight="700">${fS(tot)}</text><text x="${cx}" y="${cy+20}" text-anchor="middle" fill="#8A94B8" font-size="12">ORDER LINES</text>${lg}</svg>`;}
+function comboChart(w,h){
+ const ms=[3,4,5,6], d=ms.map(m=>agg(rows({nomonth:true}).filter(r=>r[0]==m))), mx=Math.max(...d.map(o=>o.rev))*1.12||1;
+ const pl=14,pr=14,pt=70,pb=34, W=w-pl-pr, H=h-pt-pb, bw=W/ms.length*.5, step=W/ms.length;
+ let s='';for(let k=0;k<=3;k++){const yy=pt+H-H*k/3;s+=`<line x1="${pl}" x2="${w-pr}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.07)"/>`;}
+ let pts=[];
+ ms.forEach((m,i)=>{const o=d[i],bx=pl+step*i+(step-bw)/2,bh=o.rev/mx*H,by=pt+H-bh,sel=S.month==m;
+  s+=`<rect data-act="month" data-v="${m}" x="${bx}" y="${by}" width="${bw}" height="${Math.max(bh,1)}" rx="8" fill="${sel||S.month==0?'url(#gc)':'rgba(255,153,0,.28)'}" data-tip="${MN[m]}: ${fM(o.rev)} &bull; cancel ${pc(o.lines?o.canc/o.lines:0)}" style="cursor:pointer"/><text x="${bx+bw/2}" y="${by-8}" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">${fS(o.rev)}</text><text x="${bx+bw/2}" y="${h-10}" text-anchor="middle" fill="#8A94B8" font-size="13">${MN[m]}${m==3?' (1 day)':''}</text>`;
+  pts.push([bx+bw/2,o.lines?o.canc/o.lines:0]);});
+ const cm=Math.max(...pts.map(p=>p[1]),.2)*1.1, yc=v=>46-(v/cm)*30;
+ const path=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${yc(p[1])}`).join(' ');
+ s+=`<path d="${path}" fill="none" stroke="#22D3EE" stroke-width="2.5"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${yc(p[1])}" r="5" fill="#22D3EE" stroke="#0E1530" stroke-width="2"/><text x="${p[0]}" y="${yc(p[1])-10}" text-anchor="middle" fill="#22D3EE" font-size="12" font-weight="600">${pc(p[1])}</text>`).join('');
+ return `<svg viewBox="0 0 ${w} ${h}"><defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB84D"/><stop offset="1" stop-color="#FF7A00"/></linearGradient></defs>${s}</svg>`;}
+function gauge(w,h,v,lab,tgt){
+ const cx=w/2, cy=h-30, r=Math.min(w/2-40,h-56), t=Math.max(0,Math.min(1,v));
+ const pt=(a,rr)=>[cx+rr*Math.cos(Math.PI*(1-a)),cy-rr*Math.sin(Math.PI*(1-a))];
+ const arc=(a0,a1)=>{const s=pt(a0,r),e=pt(a1,r);return `M${s[0].toFixed(2)} ${s[1].toFixed(2)} A${r} ${r} 0 0 1 ${e[0].toFixed(2)} ${e[1].toFixed(2)}`;};
+ const col=v>=tgt?'#34D399':v>=tgt-.05?'#FBBF24':'#FB7185', tp=pt(tgt,r+14), tp2=pt(tgt,r-14);
+ return `<svg viewBox="0 0 ${w} ${h}"><path d="${arc(0,.9999)}" stroke="rgba(255,255,255,.08)" stroke-width="22" fill="none" stroke-linecap="round"/><path d="${arc(0,t)}" stroke="${col}" stroke-width="22" fill="none" stroke-linecap="round"/><line x1="${tp[0]}" y1="${tp[1]}" x2="${tp2[0]}" y2="${tp2[1]}" stroke="#fff" stroke-width="3"/><text x="${cx}" y="${cy-16}" text-anchor="middle" fill="#fff" font-size="38" font-weight="700">${pc(v)}</text><text x="${cx}" y="${cy+8}" text-anchor="middle" fill="#8A94B8" font-size="12">${lab}</text><text x="${cx-r}" y="${cy+20}" text-anchor="middle" fill="#5C6690" font-size="11">0%</text><text x="${cx+r}" y="${cy+20}" text-anchor="middle" fill="#5C6690" font-size="11">100%</text></svg>`;}
+function treemap(w,h,items){
+ const out=[];(function sp(a,x,y,ww,hh){if(a.length==1){out.push({...a[0],x,y,w:ww,h:hh});return;}
+  const tot=a.reduce((s,i)=>s+i.v,0);let acc=0,i=0;while(i<a.length-1&&acc+a[i].v<tot/2){acc+=a[i].v;i++;} if(i==0)i=1;
+  const A=a.slice(0,i),B=a.slice(i),ta=A.reduce((s,k)=>s+k.v,0);
+  if(ww>=hh){const wa=ww*ta/tot;sp(A,x,y,wa,hh);sp(B,x+wa,y,ww-wa,hh);}else{const ha=hh*ta/tot;sp(A,x,y,ww,ha);sp(B,x,y+ha,ww,hh-ha);}
+ })(items,0,0,w,h);
+ const tot=items.reduce((s,i)=>s+i.v,0);
+ return `<div class="tm">`+out.map(o=>`<div data-act="cat" data-v="${o.k}" data-tip="${o.l}: ${fM(o.v)} (${pc(o.v/tot)})" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;background:${o.c};${S.cat>=0&&S.cat!=o.k?'opacity:.35':''}">${o.w>70&&o.h>44?`<div class="n" style="position:static;border:0;padding:0;background:none">${o.l}</div><div class="m" style="position:static;border:0;padding:0;background:none">${fM(o.v)} &bull; ${pc(o.v/tot)}</div>`:''}</div>`).join('')+`</div>`;}
+function stacked(w,h){
+ const ms=[3,4,5,6], top=[0,1,2,3], pl=14,pr=14,pt=26,pb=64, W=w-pl-pr, H=h-pt-pb, step=W/ms.length, bw=step*.55;
+ const tots=ms.map(m=>rows({nomonth:true,nocat:true}).filter(r=>r[0]==m).reduce((a,r)=>a+r[3],0)), mx=Math.max(...tots)*1.08;
+ let s='';
+ ms.forEach((m,i)=>{let yb=pt+H;const bx=pl+step*i+(step-bw)/2;
+  const parts=[...top.map(c=>({c,v:CUBE.filter(r=>r[0]==m&&r[1]==c).reduce((a,r)=>a+r[3],0),col:CCOL[c],l:CATS[c]})),{c:9,v:0,col:'#4B5580',l:'Other'}];
+  parts[4].v=tots[i]-parts.slice(0,4).reduce((a,p)=>a+p.v,0);
+  parts.forEach(p=>{const hh=p.v/mx*H;yb-=hh;s+=`<rect x="${bx}" y="${yb}" width="${bw}" height="${Math.max(hh,0)}" fill="${p.col}" ${p.c<9?`data-act="cat" data-v="${p.c}"`:''} data-tip="${MN[m]} &bull; ${p.l}: ${fM(p.v)}" style="${S.cat>=0&&S.cat!=p.c?'opacity:.3':''};cursor:pointer"/>`;});
+  s+=`<text x="${bx+bw/2}" y="${yb-8}" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">${fS(tots[i])}</text><text x="${bx+bw/2}" y="${pt+H+18}" text-anchor="middle" fill="#8A94B8" font-size="13">${MN[m]}</text>`;});
+ const lg=[...top.map(c=>[CATS[c],CCOL[c]]),['Other','#4B5580']].map((p,k)=>`<g transform="translate(${pl+k*(W/5)},${h-18})"><rect width="10" height="10" rx="3" fill="${p[1]}"/><text x="15" y="9" fill="#8A94B8" font-size="11">${p[0]}</text></g>`).join('');
+ return `<svg viewBox="0 0 ${w} ${h}">${s}${lg}</svg>`;}
+function waterfall(w,h,k){
+ const gross=k.rev, steps=[['Gross Revenue',gross,'#7C5CFF',0],['Cancelled',-k.cancRev,'#FB7185',gross],['Returned / Failed',-k.retRev,'#F97316',gross-k.cancRev],['Net Retained',gross-k.cancRev-k.retRev,'#34D399',0]];
+ const pl=10,pr=10,pt=30,pb=44,W=w-pl-pr,H=h-pt-pb,step=W/4,bw=step*.62,mx=gross*1.08||1; let s='';
+ steps.forEach((st,i)=>{const val=Math.abs(st[1]), top=(i==0||i==3)?val:st[3], bot=(i==0||i==3)?0:st[3]-val, y1=pt+H-top/mx*H, y2=pt+H-bot/mx*H, bx=pl+step*i+(step-bw)/2;
+  s+=`<rect x="${bx}" y="${y1}" width="${bw}" height="${Math.max(y2-y1,2)}" rx="7" fill="${st[2]}" data-tip="${st[0]}: ${fM(st[1])}"/><text x="${bx+bw/2}" y="${y1-8}" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">${st[1]<0?'-':''}${fS(val)}</text><text x="${bx+bw/2}" y="${h-22}" text-anchor="middle" fill="#8A94B8" font-size="12">${st[0].split(' ')[0]}</text><text x="${bx+bw/2}" y="${h-8}" text-anchor="middle" fill="#5C6690" font-size="11">${st[0].split(' ').slice(1).join(' ')}</text>`;});
+ return `<svg viewBox="0 0 ${w} ${h}">${s}</svg>`;}
+function cols(w,h,items,o={}){ // items {l,v,c,tip,top}
+ const pl=8,pr=8,pt=30,pb=30,W=w-pl-pr,H=h-pt-pb,step=W/items.length,bw=Math.min(step*.62,70),mx=Math.max(...items.map(i=>i.v),1e-9)*1.1; let s='';
+ items.forEach((it,i)=>{const bh=it.v/mx*H,bx=pl+step*i+(step-bw)/2,by=pt+H-bh;
+  s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${Math.max(bh,1)}" rx="7" fill="${it.c||'url(#gc2)'}" data-tip="${it.l}: ${it.tip||fM(it.v)}"/><text x="${bx+bw/2}" y="${by-7}" text-anchor="middle" fill="#fff" font-size="${o.fs||12}" font-weight="600">${it.top||fS(it.v)}</text><text x="${bx+bw/2}" y="${h-10}" text-anchor="middle" fill="#8A94B8" font-size="${o.lfs||12}">${it.l}</text>`;});
+ return `<svg viewBox="0 0 ${w} ${h}"><defs><linearGradient id="gc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B85FF"/><stop offset="1" stop-color="#5B3CE0"/></linearGradient></defs>${s}</svg>`;}
+function pareto(w,h){
+ const s=[...ST].sort((a,b)=>b[1]-a[1]), tot=s.reduce((a,b)=>a+b[1],0), pl=40,pr=12,pt=20,pb=36,W=w-pl-pr,H=h-pt-pb; let cum=0;
+ const pts=s.map((r,i)=>{cum+=r[1];return [pl+W*i/(s.length-1),pt+H-cum/tot*H,cum/tot,r[0],i+1];});
+ let g='';[0,.25,.5,.75,1].forEach(v=>{g+=`<line x1="${pl}" x2="${w-pr}" y1="${pt+H-v*H}" y2="${pt+H-v*H}" stroke="rgba(255,255,255,.07)"/><text x="${pl-6}" y="${pt+H-v*H+4}" text-anchor="end" fill="#8A94B8" font-size="11">${v*100}%</text>`;});
+ const d=pts.map((p,i)=>`${i?'L':'M'}${p[0]} ${p[1]}`).join(' ');
+ const hot=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="transparent" data-tip="Top ${p[4]} states (${p[3]} last): ${pc(p[2])} of revenue"/>`).join('');
+ const p5=pts[4],p10=pts[9];
+ return `<svg viewBox="0 0 ${w} ${h}">${g}<path d="${d}" fill="none" stroke="#22D3EE" stroke-width="2.6"/>${hot}<circle cx="${p5[0]}" cy="${p5[1]}" r="5" fill="#FF9900"/><text x="${p5[0]+8}" y="${p5[1]+22}" fill="#FF9900" font-size="12" font-weight="600">Top 5 = ${pc(p5[2],0)}</text><circle cx="${p10[0]}" cy="${p10[1]}" r="5" fill="#FF9900"/><text x="${p10[0]+8}" y="${p10[1]+22}" fill="#FF9900" font-size="12" font-weight="600">Top 10 = ${pc(p10[2],0)}</text><text x="${w/2}" y="${h-6}" text-anchor="middle" fill="#8A94B8" font-size="11">States ranked by revenue</text></svg>`;}
+function funnel(k){
+ const f=[['Order lines placed',k.lines,'#7C5CFF'],['Not cancelled',k.lines-k.canc,'#6C7CFF'],['Dispatched',k.transit+k.deliv+k.ret,'#22D3EE'],['Delivered',k.deliv,'#34D399']], mx=f[0][1]||1;
+ return `<div class="fl" style="height:100%;justify-content:space-around">`+f.map(x=>`<div data-tip="${x[0]}: ${IN(x[1])}" style="display:flex;flex-direction:column;align-items:center"><div style="width:${Math.max(x[1]/mx*100,8)}%;height:38px;background:${x[2]};border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#0b1020">${IN(x[1])}</div><div class="sub" style="margin-top:3px">${x[0]} &bull; ${pc(x[1]/mx,1)}</div></div>`).join('')+`</div>`;}
+function heat(){
+ const t=CATS.slice(0,8).map((c,ci)=>[3,4,5,6].map(m=>CUBE.filter(r=>r[1]==ci&&r[0]==m).reduce((a,r)=>a+r[3],0)));
+ const mx=Math.max(...t.flat());
+ return `<table class="tight"><tr><th>Category</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th></tr>`+t.map((r,i)=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${CCOL[i]};margin-right:8px"></i>${CATS[i]}</td>`+r.map(v=>`<td style="background:rgba(255,153,0,${(v/mx*.75).toFixed(2)});color:${v/mx>.4?'#1a0f00':'#EAEEFF'};font-weight:${v/mx>.4?700:500}" data-tip="${fM(v)}">${v?fS(v):'-'}</td>`).join('')+`</tr>`).join('')+`</table>`;}
+
+/* ================= PAGES ================= */
+function kpiCards(k){
+ const ix=dayIdx(), spark=(arr,col)=>{const mx=Math.max(...arr),mn=Math.min(...arr),n=arr.length;const p=arr.map((v,i)=>`${i?'L':'M'}${(i*120/(n-1||1)).toFixed(1)} ${(40-(v-mn)/(mx-mn||1)*36).toFixed(1)}`).join(' ');return `<svg class="sp" viewBox="0 0 120 44"><path d="${p}" fill="none" stroke="${col}" stroke-width="2.2"/></svg>`;};
+ const aov=k.orders?k.rev/k.orders:0, share=k.rev/TOTAL_REV, cr=k.lines?k.canc/k.lines:0, dr=k.lines?k.deliv/k.lines:0;
+ const c=(l,v,s,extra)=>`<div class="card kpi" style="grid-column:span 2;height:150px"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${extra}</div>`;
+ return c('Total Revenue',fM(k.rev),`<b>${pc(share)}</b> of full-period revenue`,spark(ix.map(i=>DREV[i]),'#FF9900'))+
+  c('Orders',IN(k.orders),`${IN(k.lines)} order lines`,spark(ix.map(i=>DORD[i]),'#7C5CFF'))+
+  c('Units Sold',IN(k.units),`${k.orders?(k.units/k.orders).toFixed(2):0} units / order`,`<div class="bar"><i style="width:${Math.min(100,k.units/116649*100)}%;background:#22D3EE"></i></div>`)+
+  c('Avg Order Value','\u20B9'+aov.toFixed(0),`vs \u20B9${AOV_ALL.toFixed(0)} overall`,`<div class="bar"><i style="width:${Math.min(100,aov/1000*100)}%;background:#FBBF24"></i></div>`)+
+  c('Cancellation Rate',pc(cr),`<b class="n">\u20B9${(k.cancRev/1e6).toFixed(2)}M</b> revenue at risk`,`<div class="bar"><i style="width:${Math.min(100,cr*300)}%;background:${cr>.2?'#FB7185':cr>.12?'#FBBF24':'#34D399'}"></i></div>`)+
+  c('Delivery Rate',pc(dr),`${IN(k.deliv)} delivered &bull; ${pc(k.lines?k.ret/k.lines:0)} returned`,`<div class="bar"><i style="width:${Math.min(100,dr*250)}%;background:#34D399"></i></div>`);}
+function narrative(k){
+ const byCat=CATS.map((c,i)=>[c,agg(rows({nocat:true}).filter(r=>r[1]==i)).rev]).sort((a,b)=>b[1]-a[1]), tot=byCat.reduce((a,b)=>a+b[1],0)||1;
+ const a4=agg(CUBE.filter(r=>r[0]==4&&(S.cat<0||r[1]==S.cat))), a6=agg(CUBE.filter(r=>r[0]==6&&(S.cat<0||r[1]==S.cat)));
+ const chg=a4.rev?(a6.rev-a4.rev)/a4.rev:0, lost=k.rev?(k.cancRev+k.retRev)/k.rev:0, top5=[...ST].sort((a,b)=>b[1]-a[1]).slice(0,5).reduce((a,b)=>a+b[1],0)/TOTAL_REV;
+ return `<ul class="nar"><li><b>${byCat[0][0]}</b> leads with <b>${pc(byCat[0][1]/tot)}</b> of revenue; <b>${byCat[0][0]} + ${byCat[1][0]}</b> together deliver <b>${pc((byCat[0][1]+byCat[1][1])/tot,0)}</b>.</li>
+ <li>Monthly revenue moved <b style="color:${chg<0?'#FB7185':'#34D399'}">${chg>=0?'+':''}${pc(chg)}</b> from April to June in the current selection.</li>
+ <li>Cancellations and returns removed <b>${pc(lost)}</b> of gross revenue (<b>${fM(k.cancRev+k.retRev)}</b>).</li>
+ <li>Five states (MH, KA, TG, UP, TN) generate <b>${pc(top5,0)}</b> of national revenue &ndash; a concentrated footprint.</li></ul>`;}
+function page1(){
+ const k=K(), cr=k.lines?k.canc/k.lines:0, net=k.rev?1-(k.cancRev+k.retRev)/k.rev:0;
+ const cats=CATS.map((c,i)=>({k:i,l:c,v:agg(rows({nocat:true}).filter(r=>r[1]==i)).rev,c:CCOL[i]})).sort((a,b)=>b.v-a.v).slice(0,8);
+ const st=STAT.map((s,i)=>({l:s,v:rows().filter(r=>r[2]==i).reduce((a,r)=>a+r[4],0),c:SCOL[i]}));
+ return `<div class="pg" style="grid-template-rows:150px 360px 380px">${kpiCards(k)}
+ ${card(8,360,'Daily Revenue Trend','Month filter applies',areaChart(1196,294))}
+ ${card(4,360,'Order Status Mix','Order lines',donut(588,294,st))}
+ ${card(4,380,'Revenue by Category','Click to cross-filter',hbar(cats.map(c=>({...c,t:fM(c.v)})),{act:'cat',sel:S.cat,max:cats[0].v,lw:104}))}
+ ${card(4,380,'Monthly Revenue & Cancellation Rate','Bars = revenue, line = cancel %',comboChart(588,314))}
+ ${card(4,380,'Net Revenue Retention','Target 90%',`<div style="height:170px">${gauge(588,170,net,'Revenue kept after cancellations & returns',.9)}</div><div style="margin-top:8px"><div class="sub" style="text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Smart Narrative</div>${narrative(k)}</div>`)}
+ </div>`;}
+function page2(){
+ const k=K(), cats=CATS.map((c,i)=>({k:i,l:c,v:agg(rows({nocat:true}).filter(r=>r[1]==i)).rev,c:CCOL[i]})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
+ return `<div class="pg" style="grid-template-rows:440px 476px">
+ ${card(5,440,'Category Treemap','Revenue share &bull; click to filter',treemap(744,374,cats))}
+ ${card(4,440,'Monthly Revenue by Category','Stacked column',stacked(588,374))}
+ ${card(3,440,'Revenue Waterfall','Gross to net',waterfall(432,374,k))}
+ ${card(4,476,'Top 10 Styles by Revenue','Style code',hbar(STYLE.map(s=>({l:s[0],v:s[1],t:fM(s[1]),tip:fM(s[1])+' &bull; '+IN(s[2])+' lines'})),{lw:80}))}
+ ${card(3,476,'Order Value Bands','Revenue &bull; cancel % on hover',cols(432,410,BAND.map((b,i)=>({l:['Low','Medium','High','Blank'][i],v:b[1],c:['#22D3EE','#7C5CFF','#FF9900','#FB7185'][i],tip:fM(b[1])+' &bull; '+IN(b[2])+' lines &bull; cancel '+pc(b[3]),top:b[1]?fS(b[1]):IN(b[2])+' lines'}))))}
+ ${card(3,476,'Revenue by Size','Size mix',cols(432,410,SIZE.map(s=>({l:s[0],v:s[1],c:'url(#gc2)'})),{fs:11,lfs:11}))}
+ ${card(2,476,'Revenue by Weekday','Mon - Sun',cols(260,410,WD.map(w=>({l:w[0],v:w[1],c:w[0]=='Sun'?'#FF9900':'url(#gc2)',tip:fM(w[1])+' &bull; cancel '+pc(w[3])})),{fs:10,lfs:11}))}
+ </div>`;}
+function page3(){
+ const vals=ST.map(s=>s[1]), mx=Math.max(...vals), mn=Math.min(...vals);
+ const tiles=ST.map(s=>{const t=(Math.log(s[1])-Math.log(mn))/(Math.log(mx)-Math.log(mn));return `<div class="tile" style="grid-column:${s[4]+1};grid-row:${s[5]+1};background:${ratioColor(t)};color:${t>.7?'#1a0f00':'#fff'}" data-tip="${s[0]} (${s[6]}): ${fM(s[1])} &bull; ${IN(s[2])} lines &bull; ${pc(s[1]/TOTAL_REV)} of revenue">${s[3]}<small>${fS(s[1])}</small></div>`;}).join('');
+ const legend=`<div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:#8A94B8"><span>Low</span><div style="flex:1;height:10px;border-radius:8px;background:linear-gradient(90deg,rgb(34,48,110),rgb(124,92,255),rgb(255,153,0))"></div><span>High (log scale)</span></div>`;
+ const topS=[...ST].sort((a,b)=>b[1]-a[1]);
+ const reg={};ST.forEach(s=>{reg[s[6]]=reg[s[6]]||[0,0];reg[s[6]][0]+=s[1];reg[s[6]][1]+=s[2];});
+ const rl=Object.entries(reg).sort((a,b)=>b[1][0]-a[1][0]);
+ const kp=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px">
+  ${[['States / UTs','36'],['Cities',IN(7298)],['Top state','Maharashtra'],['Top city','Bengaluru']].map(x=>`<div class="mini"><div class="sub">${x[0]}</div><div class="big" style="font-size:${x[1].length>9?20:28}px">${x[1]}</div></div>`).join('')}</div>
+  <div class="sub" style="margin-top:12px">Tile-grid map: each tile is a state / UT arranged by geography. Unknown or blank states: ${fM(UNKNOWN_STATE.rev)} (${UNKNOWN_STATE.lines} lines) excluded. State names cleaned from 48 raw variants.</div>`;
+ return `<div class="pg" style="grid-template-rows:458px 458px">
+ ${card(6,932,'India Sales Map','Revenue by ship-state &bull; full period',`<div class="map">${tiles}</div>${legend}${kp}`,'','grid-row:span 2')}
+ ${card(3,458,'Top 10 States','Revenue',hbar(topS.slice(0,10).map(s=>({l:s[0],v:s[1],t:fM(s[1]),tip:fM(s[1])+' &bull; '+IN(s[2])+' lines'})),{lw:112}))}
+ ${card(3,458,'Top 12 Cities','Revenue (bubble ranking)',hbar(CITY.map((c,i)=>({l:c[0],v:c[1],t:fM(c[1]),c:'linear-gradient(90deg,#22D3EE,#7C5CFF)',tip:fM(c[1])+' &bull; '+IN(c[2])+' lines'})),{lw:90}))}
+ ${card(3,458,'Revenue Concentration','By state rank',pareto(432,392))}
+ ${card(3,458,'Revenue by Region','Full period',`<table><tr><th>Region</th><th>Revenue</th><th>Share</th></tr>${rl.map((r,i)=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${CCOL[i]};margin-right:8px"></i>${r[0]}</td><td>${fM(r[1][0])}</td><td>${pc(r[1][0]/TOTAL_REV)}</td></tr>`).join('')}</table><div class="sub" style="margin-top:14px">South, North and West deliver about 86% of revenue; the Northeast contributes only about 2.4%.</div>`)}
+ </div>`;}
+function page4(){
+ const k=K();
+ const fcard=(n,a,col)=>`<div class="mini" style="border-color:${col}55"><div class="sub" style="text-transform:uppercase;letter-spacing:1px">${n}</div><div class="big" style="color:${col}">${fM(a[0])}</div><div class="sub">${IN(a[1])} lines</div><div class="sub" style="margin-top:10px">Revenue share ${pc(a[0]/TOTAL_REV)}</div><div style="height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin:4px 0 10px"><i style="display:block;height:100%;width:${a[0]/TOTAL_REV*100}%;background:${col};border-radius:6px"></i></div><div class="sub">Cancellation <span class="pill ${a[2]>.15?'r':a[2]>.1?'y':'g'}">${pc(a[2])}</span></div></div>`;
+ const kinf=[['Blank order value',.7463],['No promotion ID',.3670],['Merchant-fulfilled',.1747],['Standard shipping',.1712],['Store average',.1421],['Expedited shipping',.1289],['Amazon-fulfilled',.1279],['B2B customers',.0838]].map(x=>({l:x[0],v:x[1],t:pc(x[1]),c:x[1]>.3?'#FB7185':x[1]>.15?'#FBBF24':'#34D399'}));
+ return `<div class="pg" style="grid-template-rows:300px 300px 300px">
+ ${card(4,300,'Fulfilment Performance','Amazon vs Merchant',`<div class="two">${fcard('Amazon fulfilled',FUL.Amazon,'#34D399')}${fcard('Merchant fulfilled',FUL.Merchant,'#FB7185')}</div><div class="sub" style="margin-top:10px">Amazon-fulfilled orders carry <b style="color:#fff">69.5%</b> of lines and cancel <b style="color:#fff">4.7 pts less</b>.</div>`)}
+ ${card(4,300,'Shipping Service Level','Expedited vs Standard',`<div class="two">${fcard('Expedited',SVC.Expedited,'#22D3EE')}${fcard('Standard',SVC.Standard,'#FBBF24')}</div><div class="sub" style="margin-top:12px">Expedited is <b style="color:#fff">68.7%</b> of lines and converts with a lower cancellation rate.</div>`)}
+ ${card(4,300,'Customer Type & Promotions','B2B vs B2C &bull; promo usage',`<div class="two">${fcard('B2C',CUST.B2C,'#7C5CFF')}${fcard('B2B',CUST.B2B,'#F472B6')}</div><div class="sub" style="margin-top:12px">Promotion IDs present on <b style="color:#fff">61.9%</b> of lines (${fM(PROMO.Applied[0])}). B2B is only <b style="color:#fff">0.75%</b> of revenue.</div>`)}
+ ${card(4,300,'Order Funnel','Placed to delivered',funnel(k))}
+ ${card(4,300,'Key Influencers: Cancellation Rate','Segments ranked by cancel %',hbar(kinf,{fmt:v=>pc(v),lw:130}))}
+ ${card(4,300,'Cancellation Rate by Weekday','Lower on Sundays',cols(588,234,WD.map(w=>({l:w[0],v:w[3],c:w[3]>=.1440?'#FB7185':w[3]<=.1380?'#34D399':'#7C5CFF',top:pc(w[3]),tip:'cancel '+pc(w[3])})),{fs:12}))}
+ ${card(4,300,'Data Quality Check','Issues found & handled',`<ul class="nar" style="font-size:12.5px"><li><b>7,795</b> blank Amount values (6.0%) treated as 0 in the Revenue column.</li><li><b>128,975</b> order lines vs <b>120,378</b> unique orders (multi-line orders).</li><li><b>11</b> state spelling variants (Pb, Rj, Orissa, Pondicherry...) standardised.</li><li>31 Mar and 29 Jun are <b>partial days</b>; monthly trend is April-June.</li><li>Auto-detected relationships on <b>index</b> between unrelated report tables were not used.</li></ul>`)}
+ ${card(5,300,'Category x Month Heatmap','Revenue (INR)',heat())}
+ ${card(3,300,'Recommended Actions','From the analysis',`<ul class="nar" style="font-size:12.5px"><li>Move merchant-fulfilled volume to Amazon fulfilment to cut cancellations.</li><li>Audit <b>10,138</b> blank-value lines (74.6% cancelled) for checkout or pricing errors.</li><li>Defend Set &amp; Kurta (<b>77%</b> of revenue) &ndash; both fell from April to June.</li><li>Push campaigns in South &amp; West metros where order density is highest.</li></ul>`)}
+ </div>`;}
+const PAGES=[['Executive Overview',page1],['Sales & Products',page2],['Geography',page3],['Operations & Quality',page4]];
+
+/* ================= RENDER + EVENTS ================= */
+function render(){
+ $('#body').innerHTML=PAGES[S.page][1]();
+ document.querySelectorAll('#nav button').forEach((b,i)=>b.classList.toggle('on',i==S.page));
+ document.querySelectorAll('#mchips .chip').forEach(b=>b.classList.toggle('on',+b.dataset.v==S.month));
+ $('#csel').value=S.cat;
+ $('#pgn').textContent=`Page ${S.page+1} of ${PAGES.length}`;
+ const k=K();
+ $('#subt').textContent=`${fM(k.rev)} revenue \u2022 ${S.month?MN[S.month]+' 2022':'31 Mar \u2013 29 Jun 2022'} \u2022 ${S.cat<0?'All categories':CATS[S.cat]}`;
+}
+function go(p){S.page=(p+PAGES.length)%PAGES.length;render();}
+function init(){
+ $('#nav').innerHTML=PAGES.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+ $('#mchips').innerHTML=[['All',0],['Mar',3],['Apr',4],['May',5],['Jun',6]].map(m=>`<button class="chip" data-v="${m[1]}">${m[0]}</button>`).join('');
+ $('#csel').innerHTML=`<option value="-1">All categories</option>`+CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
+ $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.p)};
+ $('#mchips').onclick=e=>{const b=e.target.closest('.chip');if(b){S.month=+b.dataset.v;render()}};
+ $('#csel').onchange=e=>{S.cat=+e.target.value;render()};
+ $('#rst').onclick=()=>{S.month=0;S.cat=-1;render()};
+ $('#prev').onclick=()=>go(S.page-1); $('#next').onclick=()=>go(S.page+1);
+ document.addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(S.page+1);if(e.key=='ArrowLeft')go(S.page-1);});
+ $('#body').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const v=+t.dataset.v;
+  if(t.dataset.act=='cat')S.cat=(S.cat==v?-1:v); if(t.dataset.act=='month')S.month=(S.month==v?0:v); render();});
+ const tip=$('#tip');
+ document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.display='none';return;}tip.innerHTML=t.dataset.tip;tip.style.display='block';tip.style.left=Math.min(e.clientX+16,innerWidth-340)+'px';tip.style.top=(e.clientY+16)+'px';});
+ const h=parseInt(location.hash.slice(1));if(h>=1&&h<=PAGES.length)S.page=h-1;
+ render();fit();
+}
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080),st=$('#stage');st.style.transform=`scale(${s})`;st.style.left=(innerWidth-1920*s)/2+'px';st.style.top=(innerHeight-1080*s)/2+'px';}
+addEventListener('resize',fit);
+init();
+</script>
+</body>
+</html>
